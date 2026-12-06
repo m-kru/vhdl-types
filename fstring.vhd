@@ -10,30 +10,35 @@ package fstring is
   -- Fixed string types
   --
 
-  subtype fstr256_t is string(1 to 256);
+  type fstr128_t is array (1 to 128) of character;
+  type fstr256_t is array (1 to 256) of character;
 
   --
   -- Null fixed string constants
   --
 
+  constant NULL_FSTR128 : fstr128_t := (others => NUL);
   constant NULL_FSTR256 : fstr256_t := (others => NUL);
 
   --
   -- Functions for creating fixed strings from string type
   --
 
+  function make (str : string) return fstr128_t;
   function make (str : string) return fstr256_t;
 
   --
   -- Functions returning length of string hold in fixed strings
   --
 
+  function len (str : fstr128_t) return natural;
   function len (str : fstr256_t) return natural;
 
   --
   -- Functions converting to standard string type
   --
 
+  function to_string (str : fstr128_t) return string;
   function to_string (str : fstr256_t) return string;
 
 end package;
@@ -41,8 +46,8 @@ end package;
 
 package body fstring is
 
-  function make (str : string) return fstr256_t is
-    variable s : fstr256_t := NULL_FSTR256;
+  function make_impl (str : string; cap : positive) return string is
+    variable s : string(1 to cap) := (others => NUL);
     variable s_idx : positive := s'low;
   begin
     for i in str'range loop
@@ -54,7 +59,7 @@ package body fstring is
   end function;
 
 
-  function len (str : fstr256_t) return natural is
+  function len_impl (str : string) return natural is
     variable l : natural := 0;
   begin
     for i in str'range loop
@@ -67,14 +72,50 @@ package body fstring is
   end function;
 
 
-  function to_string (str : fstr256_t) return string is
-    constant l : natural := len(str);
-    variable s : string (1 to l);
+  function to_string_impl (str : string) return string is
+    constant l : natural := len_impl(str);
+    variable s : string(1 to l);
   begin
     for i in 1 to l loop
-      s(i) := str(i);
+      s(i) := str(str'low + i - 1);
     end loop;
     return s;
+  end function;
+
+
+  function make (str : string) return fstr128_t is
+  begin
+    return fstr128_t(make_impl(str, fstr128_t'length));
+  end function;
+
+
+  function make (str : string) return fstr256_t is
+  begin
+    return fstr256_t(make_impl(str, fstr256_t'length));
+  end function;
+
+
+  function len (str : fstr128_t) return natural is
+  begin
+    return len_impl(string(str));
+  end function;
+
+
+  function len (str : fstr256_t) return natural is
+  begin
+    return len_impl(string(str));
+  end function;
+
+
+  function to_string (str : fstr128_t) return string is
+  begin
+    return to_string_impl(string(str));
+  end function;
+
+
+  function to_string (str : fstr256_t) return string is
+  begin
+    return to_string_impl(string(str));
   end function;
 
 
